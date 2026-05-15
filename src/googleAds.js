@@ -1,6 +1,39 @@
 import { config } from "./config.js";
 
-const googleAdsApiBase = "https://googleads.googleapis.com/v18";
+const googleAdsApiBase = "https://googleads.googleapis.com/v24";
+
+async function readGoogleAdsJson(response, fallbackMessage) {
+  const text = await response.text();
+  let payload = null;
+  try {
+    payload = text ? JSON.parse(text) : {};
+  } catch {
+    const snippet = text.slice(0, 180).replace(/\s+/g, " ").trim();
+    throw new Error(`${fallbackMessage}: HTTP ${response.status}. Non-JSON response: ${snippet}`);
+  }
+
+  if (!response.ok) {
+    const detail = payload.error?.details?.[0]?.errors?.[0];
+    const code =
+      detail?.errorCode &&
+      Object.entries(detail.errorCode)
+        .map(([key, value]) => `${key}.${value}`)
+        .join(", ");
+    const message = payload.error?.message || payload.error_description || payload.error || fallbackMessage;
+    throw new Error(code ? `${message} (${code})` : message);
+  }
+  return payload;
+}
+
+function buildGoogleAdsHeaders(accessToken, { json = false, loginCustomerId = null } = {}) {
+  const headers = {
+    authorization: `Bearer ${accessToken}`,
+    "developer-token": config.google.developerToken
+  };
+  if (json) headers["content-type"] = "application/json";
+  if (loginCustomerId) headers["login-customer-id"] = loginCustomerId;
+  return headers;
+}
 
 export function moneyFromMicros(micros, currencyCode = "USD") {
   return new Intl.NumberFormat("en-US", {
@@ -21,60 +54,35 @@ export function requireLiveAdsConfig() {
   }
 }
 
-export async function searchGoogleAds({ accessToken, customerId, query }) {
+export async function searchGoogleAds({ accessToken, customerId, query, loginCustomerId = null }) {
   requireLiveAdsConfig();
-  const headers = {
-    authorization: `Bearer ${accessToken}`,
-    "developer-token": config.google.developerToken,
-    "content-type": "application/json"
-  };
-  if (config.google.loginCustomerId) {
-    headers["login-customer-id"] = config.google.loginCustomerId;
-  }
 
   const response = await fetch(`${googleAdsApiBase}/customers/${customerId}/googleAds:search`, {
     method: "POST",
-    headers,
+    headers: buildGoogleAdsHeaders(accessToken, { json: true, loginCustomerId }),
     body: JSON.stringify({ query })
   });
 
-  const payload = await response.json();
-  if (!response.ok) {
-    throw new Error(payload.error?.message || "Google Ads search failed");
-  }
+  const payload = await readGoogleAdsJson(response, "Google Ads search failed");
   return payload.results || [];
 }
 
 export async function listAccessibleCustomers(accessToken) {
   requireLiveAdsConfig();
   const response = await fetch(`${googleAdsApiBase}/customers:listAccessibleCustomers`, {
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      "developer-token": config.google.developerToken
-    }
+    headers: buildGoogleAdsHeaders(accessToken)
   });
 
-  const payload = await response.json();
-  if (!response.ok) {
-    throw new Error(payload.error?.message || "List accessible customers failed");
-  }
+  const payload = await readGoogleAdsJson(response, "List accessible customers failed");
   return payload.resourceNames || [];
 }
 
-export async function mutateCampaignStatus({ accessToken, customerId, campaignId, status }) {
+export async function mutateCampaignStatus({ accessToken, customerId, campaignId, status, loginCustomerId = null }) {
   requireLiveAdsConfig();
-  const headers = {
-    authorization: `Bearer ${accessToken}`,
-    "developer-token": config.google.developerToken,
-    "content-type": "application/json"
-  };
-  if (config.google.loginCustomerId) {
-    headers["login-customer-id"] = config.google.loginCustomerId;
-  }
 
   const response = await fetch(`${googleAdsApiBase}/customers/${customerId}/campaigns:mutate`, {
     method: "POST",
-    headers,
+    headers: buildGoogleAdsHeaders(accessToken, { json: true, loginCustomerId }),
     body: JSON.stringify({
       operations: [
         {
@@ -88,29 +96,24 @@ export async function mutateCampaignStatus({ accessToken, customerId, campaignId
     })
   });
 
-  const payload = await response.json();
-  if (!response.ok) {
-    throw new Error(payload.error?.message || "Campaign status mutate failed");
-  }
+  const payload = await readGoogleAdsJson(response, "Campaign status mutate failed");
   return payload;
 }
 
-export async function mutateBudgetAmount({ accessToken, customerId, budgetResourceName, amountMicros }) {
+export async function mutateBudgetAmount({
+  accessToken,
+  customerId,
+  budgetResourceName,
+  amountMicros,
+  loginCustomerId = null
+}) {
   requireLiveAdsConfig();
-  const headers = {
-    authorization: `Bearer ${accessToken}`,
-    "developer-token": config.google.developerToken,
-    "content-type": "application/json"
-  };
-  if (config.google.loginCustomerId) {
-    headers["login-customer-id"] = config.google.loginCustomerId;
-  }
 
   const response = await fetch(
     `${googleAdsApiBase}/customers/${customerId}/campaignBudgets:mutate`,
     {
       method: "POST",
-      headers,
+      headers: buildGoogleAdsHeaders(accessToken, { json: true, loginCustomerId }),
       body: JSON.stringify({
         operations: [
           {
@@ -125,9 +128,6 @@ export async function mutateBudgetAmount({ accessToken, customerId, budgetResour
     }
   );
 
-  const payload = await response.json();
-  if (!response.ok) {
-    throw new Error(payload.error?.message || "Budget mutate failed");
-  }
+  const payload = await readGoogleAdsJson(response, "Budget mutate failed");
   return payload;
 }
