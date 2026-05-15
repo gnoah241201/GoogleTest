@@ -1,0 +1,7 @@
+.env
+data/*.json
+!.gitkeep
+node_modules/
+.DS_Store
+codex_github_deploy_key
+codex_github_deploy_key.pub

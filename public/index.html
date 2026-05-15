@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Google Ads Approval Tool</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Google Ads Control Plane</p>
+        <h1>Campaign approvals</h1>
+      </div>
+      <div class="actions">
+        <button id="mockConnectBtn" class="secondary">Use mock connection</button>
+        <a id="liveConnectBtn" class="button" href="/auth/google-ads/start">Connect Google Ads</a>
+        <button id="disconnectBtn" class="ghost">Disconnect</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel status-panel">
+        <div>
+          <p class="label">Connection</p>
+          <h2 id="connectionTitle">Loading...</h2>
+          <p id="connectionMeta" class="muted"></p>
+        </div>
+        <div class="mode-pill" id="modePill">mode</div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <p class="label">Accounts</p>
+              <h2>Accessible customers</h2>
+            </div>
+          </div>
+          <div id="accounts" class="list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <p class="label">Campaigns</p>
+              <h2>Performance and state</h2>
+            </div>
+          </div>
+          <div id="campaigns" class="campaign-list"></div>
+        </div>
+      </section>
+
+      <section class="grid">
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <p class="label">Pending changes</p>
+              <h2>Review queue</h2>
+            </div>
+          </div>
+          <div id="changes" class="list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <div>
+              <p class="label">Audit</p>
+              <h2>Action log</h2>
+            </div>
+          </div>
+          <div id="auditLogs" class="list compact"></div>
+        </div>
+      </section>
+    </main>
+
+    <template id="campaignTemplate">
+      <article class="campaign">
+        <div class="campaign-main">
+          <div>
+            <h3></h3>
+            <p class="muted"></p>
+          </div>
+          <span class="status"></span>
+        </div>
+        <div class="metrics"></div>
+        <div class="campaign-actions">
+          <button data-action="pause_campaign">Pause</button>
+          <button data-action="enable_campaign">Enable</button>
+          <label>
+            Daily budget
+            <input data-budget-input type="number" min="1" step="1" />
+          </label>
+          <button data-action="update_campaign_budget">Propose budget</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
