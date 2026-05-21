@@ -3,5 +3,6 @@ data/*.json
 !.gitkeep
 node_modules/
 .DS_Store
+*.log
 codex_github_deploy_key
 codex_github_deploy_key.pub
